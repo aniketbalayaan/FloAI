@@ -1,0 +1,32 @@
+# Publishes floai.zip as a release each time a new one is pushed.
+# The version and its notes come from metadata.txt inside the ZIP.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [floai.zip, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the ZIP and read its version
+        run: python3 check_zip.py notes.md >> "$GITHUB_ENV"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            # Same version built again: replace its ZIP
+            gh release upload "v$VERSION" floai.zip --clobber
+          else
+            gh release create "v$VERSION" floai.zip --title "FloAI $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
+          fi
