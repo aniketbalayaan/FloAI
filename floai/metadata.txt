@@ -2,14 +2,15 @@
 name=FloAI
 description=AI assistant for QGIS: ask for map work in plain language.
 about=Adds a chat panel to QGIS. FloAI can load, query, select, style and analyse the layers in your project. It runs through the Claude Code or Codex program installed on this computer, using your own login. Layer names, field names, sample values, query results and map screenshots that it needs are sent to the maker of the model you choose: Anthropic (Claude) or OpenAI (Codex). By default it asks before it runs code, changes data or writes files.
-version=0.4.0
+version=0.5.0
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 author=FloAI
 email=noreply@example.com
 category=Plugins
 icon=icons/chat.svg
-changelog=0.4.0 Previous chats, several data sources, open layers attached automatically, commands and shortcuts like Claude Code, plan mode, pictures, Codex support
+changelog=0.5.0 Tells you when there is a newer version and updates itself with one click
+  0.4.0 Previous chats, several data sources, open layers attached automatically, commands and shortcuts like Claude Code, plan mode, pictures, Codex support
   0.3.0 Renamed from Pushkar AI to FloAI, speak your request, answers read aloud
   0.2.0 New panel design, auto-allow modes, setup guide, QGIS 3.40 support
   0.1.0 First version

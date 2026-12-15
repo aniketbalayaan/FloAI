@@ -14,6 +14,12 @@ Works with QGIS 3.40 and newer, including QGIS 4.
 4. Claude Code and Codex are found automatically; you need only one of them. If it is missing or not logged in,
    the panel shows what to do.
 
+## Updates
+
+When there is a newer version, a bar at the top of the panel offers it. Press **Update now**; QGIS does not need to be
+restarted, and your chats and settings are kept. **Later** hides it until QGIS starts again. Type `/update` to look
+yourself, or switch the check off in the settings. (Versions before 0.5 need one last install by hand.)
+
 ## The panel
 
 - At the top: **+** starts a new chat, the clock opens your **previous chats**, the last button opens the settings.
@@ -41,7 +47,7 @@ Chats made before version 0.4 are not in the list.
 ## Commands
 
 Type `/` to see them: `/new`, `/resume`, `/plan`, `/mode`, `/model`, `/effort`, `/sources`, `/memory`, `/rename`,
-`/copy`, `/export`, `/status`, `/settings`, `/login`, `/help`.
+`/copy`, `/export`, `/status`, `/settings`, `/update`, `/login`, `/help`.
 
 - `/plan Make a land-use map of sector 18` only looks at the data and proposes the steps. You then choose whether to
   carry them out.
@@ -107,3 +113,4 @@ Your messages, and the layer names, file paths, sample values, query results and
 go to the maker of the model you choose: Anthropic (Claude) or OpenAI (Codex). The data files themselves are not
 uploaded, but attached pictures are. Chats are kept on this computer in the QGIS profile folder, under `floai/chats`;
 Claude Code and Codex also keep their own record. Deleting a chat in FloAI deletes both.
+To look for updates, FloAI also asks GitHub for its newest version. Nothing about you or your project is sent.

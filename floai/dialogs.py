@@ -3,7 +3,7 @@
 from qgis.gui import QgsFileWidget
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton,
     QSizePolicy, QTabWidget, QVBoxLayout, QWidget,
 )
 
@@ -11,6 +11,7 @@ from . import sources, voice
 from .composer import SHORTCUTS
 from .engines import CLAUDE, CODEX, PROGRAM, LoginCheck, default_login_folder, find_all, find_program
 from .settings import save_setting, setting
+from .updates import current_version
 
 SPEEDS = (("Slow", "-3"), ("Normal", "0"), ("Fast", "3"))
 PATH_SETTING = {CLAUDE: "claude_path", CODEX: "codex_path"}
@@ -143,6 +144,10 @@ class SettingsDialog(QDialog):
         again = QPushButton("Detect again")
         again.clicked.connect(self._detect)
         form.addRow("", again)
+        self.updates = QCheckBox("Tell me when there is a newer version")
+        self.updates.setToolTip("FloAI then looks at its page on GitHub when QGIS starts")
+        self.updates.setChecked(setting("check_updates", "yes") == "yes")
+        form.addRow("FloAI " + current_version(), self.updates)
 
     def _sources_page(self):
         page = QVBoxLayout(self._page("Sources"))
@@ -218,6 +223,7 @@ class SettingsDialog(QDialog):
 
     def accept(self):
         sources.save(self.sources.paths())
+        save_setting("check_updates", "yes" if self.updates.isChecked() else "no")
         save_setting("instructions", self.instructions.toPlainText().strip())
         for engine, choice in self.programs.items():
             save_setting(PATH_SETTING[engine], choice.value())

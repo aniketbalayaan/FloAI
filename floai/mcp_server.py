@@ -14,6 +14,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from qgis.PyQt.QtCore import QObject, Qt, pyqtSignal
 
+from .updates import current_version
+
 KEEPALIVE_SECONDS = 10
 
 
@@ -183,7 +185,7 @@ class McpServer:
             reply["result"] = {
                 "protocolVersion": params.get("protocolVersion", "2025-06-18"),
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "qgis", "version": "0.4.0"}}
+                "serverInfo": {"name": "qgis", "version": current_version()}}
         elif method == "tools/list":
             reply["result"] = {"tools": self.host.tool_definitions}
         elif method == "ping":

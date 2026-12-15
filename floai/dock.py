@@ -24,9 +24,10 @@ from .mcp_server import McpServer
 from .prompt import instructions
 from .settings import adopt_old_settings, save_setting, setting
 from .tools import DATA_EXTENSIONS, DEFINITIONS
+from .updates import Updater
 from .widgets import (
     DARK, LIGHT, NAME, STYLE, ApprovalCard, Chip, CopyButton, Header, MessageLabel, Note, Picker, PlanCard, SetupCard,
-    Speaker, Steps, UserBubble, Welcome, icon, is_dark, named, restyle,
+    Speaker, Steps, UpdateBar, UserBubble, Welcome, icon, is_dark, named, restyle,
 )
 
 CLAUDE_MODELS = (
@@ -90,6 +91,16 @@ class ChatDock(QgsDockWidget):
         self.login_timer = QTimer(self)
         self.login_timer.setInterval(1000)
         self.login_timer.timeout.connect(self._login_window_closed)
+        self.updater = Updater(self)
+        self.updater.found.connect(self._update_found)
+        self.updater.nothing_new.connect(lambda: self._update_answer("FloAI %s is the newest version" % self.updater.version))
+        self.updater.problem.connect(self._update_problem)
+        self.update_asked = False  # the person asked, so also say when there is nothing new
+        self.offered = ""          # the version that was offered last
+        self.update_timer = QTimer(self)
+        self.update_timer.setInterval(5000)
+        self.update_timer.timeout.connect(self._look_for_update)
+        self.update_timer.start()
         self._build()
         self._apply_theme()
         self._show_welcome()
@@ -141,6 +152,10 @@ class ChatDock(QgsDockWidget):
         self.pages = QStackedWidget()
         self.pages.addWidget(self.scroll)
         self.pages.addWidget(self.history)
+        self.update_bar = UpdateBar()
+        self.update_bar.update_wanted.connect(self._update)
+        self.update_bar.later.connect(self.update_bar.hide)
+        outer.addWidget(self.update_bar)
         outer.addWidget(self.pages, 1)
 
         foot = QVBoxLayout()
@@ -353,6 +368,37 @@ class ChatDock(QgsDockWidget):
             self.check_setup()
             self._show_sources()
         dialog.deleteLater()
+
+    # --- updates ---
+
+    def _look_for_update(self):
+        self.update_timer.setInterval(6 * 3600 * 1000)  # the first time is soon after the start
+        if setting("check_updates", "yes") == "yes" and self.update_bar.isHidden():
+            self.updater.check()
+
+    def _update_found(self, version, news):
+        if self.update_asked or version != self.offered:  # "Later" lasts until QGIS starts again
+            self.offered = version
+            self.update_bar.offer(version, news)
+        self._update_answer("")
+
+    def _update_answer(self, text):
+        if self.update_asked and not self.runner.running():
+            self.status.setText(text)
+        self.update_asked = False
+
+    def _update_problem(self, text):
+        if not self.update_bar.button.isEnabled():  # while updating
+            self.update_bar.busy(False)
+            self.update_asked = True
+        self._update_answer(text)
+
+    def _update(self):
+        if self.runner.running():
+            self._busy("The update can start when this is finished.")
+            return
+        self.update_bar.busy(True)
+        self.updater.update()
 
     # --- model and mode ---
 
@@ -601,6 +647,10 @@ class ChatDock(QgsDockWidget):
             self._export()
         elif name == "status":
             self._say(self._status_text())
+        elif name == "update":
+            self.update_asked = True
+            self.status.setText("Looking for a newer version\u2026")
+            self.updater.check()
         elif name == "login":
             self.log_in()
         elif name == "help":
@@ -1017,6 +1067,8 @@ class ChatDock(QgsDockWidget):
             signal.disconnect(self._show_sources)
         self.clock.stop()
         self.login_timer.stop()
+        self.update_timer.stop()
+        self.updater.stop()
         self._cancel_work()
         self.check.stop()
         self.reader.shutdown()

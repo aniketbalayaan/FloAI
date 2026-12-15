@@ -51,6 +51,7 @@ STYLE = """
 #body QListWidget#suggestions::item:hover { background: %(hover)s; }
 #body QListWidget#suggestions::item:selected { background: %(bubble)s; color: %(text)s; }
 
+#update { background: %(bubble)s; border-bottom: 1px solid %(line)s; }
 #steps { color: %(muted)s; background: transparent; border: none; border-radius: 6px; padding: 3px 4px; }
 #steps:hover, #steps:focus { background: %(hover)s; }
 #stepList { border-left: 2px solid %(line)s; }
@@ -359,6 +360,41 @@ class Chip(QFrame):
         button.setAccessibleName(tip)
         button.clicked.connect(lambda: self.removed.emit())
         row.addWidget(button)
+
+
+class UpdateBar(QFrame):
+    """Under the header: there is a newer version."""
+
+    update_wanted = pyqtSignal()
+    later = pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("update")
+        box = QVBoxLayout(self)
+        box.setContentsMargins(12, 8, 12, 8)
+        self.label = MessageLabel("", markdown=False)
+        box.addWidget(self.label)
+        row = QHBoxLayout()
+        self.button = named(QPushButton("Update now"), "primary")
+        self.button.clicked.connect(lambda: self.update_wanted.emit())
+        self.later_button = named(QPushButton("Later"), "plain")
+        self.later_button.clicked.connect(lambda: self.later.emit())
+        row.addWidget(self.button)
+        row.addWidget(self.later_button)
+        row.addStretch()
+        box.addLayout(row)
+        self.hide()
+
+    def offer(self, version, news):
+        self.label.setText("FloAI %s is available. %s" % (version, news))
+        self.busy(False)
+        self.show()
+
+    def busy(self, on):
+        self.button.setText("Updating\u2026" if on else "Update now")
+        self.button.setEnabled(not on)
+        self.later_button.setEnabled(not on)
 
 
 class PlanCard(QFrame):

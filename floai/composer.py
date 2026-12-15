@@ -28,6 +28,7 @@ COMMANDS = (
     ("export", (), "Save this chat as a text file"),
     ("status", ("usage", "cost"), "Show the program, login, model and usage"),
     ("settings", ("config",), "Open the settings"),
+    ("update", (), "Look for a newer FloAI"),
     ("login", (), "Log in to Claude or Codex"),
     ("help", (), "Show commands and shortcuts"),
 )

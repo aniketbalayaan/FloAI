@@ -5,7 +5,7 @@ name: Release
 on:
   push:
     branches: [main]
-    paths: [floai.zip, .github/workflows/release.yml]
+    paths: [floai.zip]
   workflow_dispatch:
 
 permissions:
@@ -25,8 +25,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "v$VERSION" >/dev/null 2>&1; then
-            # Same version built again: replace its ZIP
-            gh release upload "v$VERSION" floai.zip --clobber
-          else
-            gh release create "v$VERSION" floai.zip --title "FloAI $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
+            echo "::error::Version $VERSION was published before. Run build_zip.py again, which raises it."
+            exit 1
           fi
+          gh release create "v$VERSION" floai.zip --title "FloAI $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
