@@ -6,6 +6,8 @@
   small script stands in for Claude Code and Codex. Add a folder name to save pictures of the panel.
 - `tests/test_codex.py` runs the real Codex program against a stand-in for its model, so it needs no login.
 - `tests/test_update.py` checks updating with a local stand-in for GitHub.
+- `tests/test_plugins.py` installs a made-up plugin with the real Claude Code into an empty login folder. Add `live`
+  to also let Claude use it, which takes a little of the plan.
 - `tests/test_ui.py` checks the layout. Add a folder name to save pictures of the panel.
 - `tests/test_voice.py` checks voice without sound: it writes speech to files and never opens the microphone.
 - `tests/test_live.py` holds one real conversation and uses a little of the Claude plan.

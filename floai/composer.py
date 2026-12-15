@@ -22,6 +22,7 @@ COMMANDS = (
     ("model", (), "Choose the model"),
     ("effort", (), "Choose how long it thinks"),
     ("sources", ("add-dir",), "Add or remove folders and files"),
+    ("plugins", ("plugin", "skills"), "Install and switch plugins"),
     ("memory", (), "Instructions FloAI always follows"),
     ("rename", (), "Rename this chat"),
     ("copy", (), "Copy the last answer"),
@@ -105,11 +106,13 @@ class Input(QPlainTextEdit):
     picture = pyqtSignal(object)     # QImage
     files = pyqtSignal(list)         # dropped or pasted file paths
 
-    def __init__(self, names):
-        """names(): what can be mentioned, as (text to show, name)"""
+    def __init__(self, names, skills):
+        """names(): what can be mentioned, as (text to show, name)
+        skills(): the skills of plugins, as (name, what it is for)"""
         super().__init__()
         named(self, "input")
         self.names = names
+        self.skills = skills
         self.suggestions = Suggestions()
         self.suggestions.itemClicked.connect(lambda _: self._accept(run=True))
         self.earlier = []     # messages sent before, oldest first
@@ -131,10 +134,12 @@ class Input(QPlainTextEdit):
         word = re.search(r'(?:^|\s)@"?([^@"]{0,60})$', before)
         if self._at is not None or cursor.hasSelection():
             pass
-        elif re.fullmatch(r"/[a-z-]*", self.toPlainText()) and cursor.atEnd():
+        elif re.fullmatch(r"/[\w.:-]*", self.toPlainText()) and cursor.atEnd():
             typed = before[1:]
             rows = [("/%s   %s" % (name, about), "/" + name) for name, others, about in COMMANDS
                     if any(n.startswith(typed) for n in (name,) + others)]
+            rows += [("/%s   %s" % (name, about), "/" + name) for name, about in self.skills()
+                     if typed.casefold() in name.casefold()]
         elif word:
             typed = word.group(1).casefold().split()
             rows = [(text, mention(name)) for text, name in self.names()
@@ -144,7 +149,7 @@ class Input(QPlainTextEdit):
     def _accept(self, run):
         value = self.suggestions.value()
         if value.startswith("/"):
-            if run:
+            if run and command_named(value)[0]:
                 self.clear()
                 self.command.emit(value)
             else:

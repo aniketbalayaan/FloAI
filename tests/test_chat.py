@@ -225,7 +225,7 @@ print("settings ok")
 claude, codex = (b.__get__(d.runner) for b in real_builders)
 env = engines.environment("codex"); d.runner.session_id = None
 args, stdin = claude(env, "hi", "i", [kept] if os.path.exists(kept) else [], "opus", "high")
-assert stdin == "hi" and "--resume" not in args and args[-4:] == ["--model", "opus", "--effort", "high"]
+assert stdin == "hi" and "--resume" not in args and args[-4:] == ["--model", "opus", "--effort", "high"] and args[args.index("--tools") + 1] == "" and "--disable-slash-commands" in args
 png = os.path.join(TEMP, "p.png"); image.save(png)
 args, stdin = claude(env, "hi", "i", [png], "", ""); content = json.loads(stdin)["message"]["content"]
 assert args[-2:] == ["--input-format", "stream-json"] and content[0]["text"] == "hi" and content[1]["source"]["data"]

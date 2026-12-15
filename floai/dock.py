@@ -1,6 +1,7 @@
 """The chat panel."""
 
 import os
+import re
 import subprocess
 import sys
 import time
@@ -14,7 +15,7 @@ from qgis.PyQt.QtWidgets import (
     QStackedWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
-from . import sources, voice
+from . import plugins, sources, voice
 from .chats import Chat, ChatStore, HistoryPage
 from .composer import COMMANDS, PICTURES, SHORTCUTS, Input, command_named
 from .dialogs import SettingsDialog, login_folder, program
@@ -57,6 +58,7 @@ class ChatDock(QgsDockWidget):
         self.server = McpServer(self.host)
         folder = os.path.join(QgsApplication.qgisSettingsDirPath(), "floai")
         self.runner = Runner(folder, self.server, [d["name"] for d in DEFINITIONS], self)
+        self.plugins = plugins.PluginManager(folder, lambda: program(CLAUDE), login_folder, self)
         self.store = ChatStore(os.path.join(folder, "chats"))
         self.chat = Chat()
         self.turn_start = 0     # where the latest message is in chat.items
@@ -113,6 +115,7 @@ class ChatDock(QgsDockWidget):
         self.runner.text.connect(self._reply_piece)
         self.runner.text_break.connect(self._reply_break)
         self.runner.notice.connect(self._notice)
+        self.runner.skill.connect(self._skill_used)
         self.runner.finished.connect(self._finished)
         self.check.finished.connect(self._login_checked)
         for signal in self._project_signals():
@@ -152,6 +155,9 @@ class ChatDock(QgsDockWidget):
         self.pages = QStackedWidget()
         self.pages.addWidget(self.scroll)
         self.pages.addWidget(self.history)
+        self.plugins_page = plugins.PluginsPage(self.plugins)
+        self.plugins_page.closed.connect(self._close_history)
+        self.pages.addWidget(self.plugins_page)
         self.update_bar = UpdateBar()
         self.update_bar.update_wanted.connect(self._update)
         self.update_bar.later.connect(self.update_bar.hide)
@@ -173,7 +179,7 @@ class ChatDock(QgsDockWidget):
         box = QVBoxLayout(self.composer)
         box.setContentsMargins(8, 6, 8, 6)
         box.setSpacing(2)
-        self.input = Input(self._mentionable)
+        self.input = Input(self._mentionable, lambda: plugins.skills() if self.engine() == CLAUDE else [])
         self.input.setPlaceholderText("Ask FloAI about your map")
         self.input.submitted.connect(self.send)
         self.input.command.connect(lambda text: self._command(*command_named(text)))
@@ -501,6 +507,7 @@ class ChatDock(QgsDockWidget):
             entry.addAction(path.replace("&", "&&")).setEnabled(False)
             entry.addAction("Remove from sources").triggered.connect(lambda _=False, p=path: self._remove_source(p))
         menu.addSeparator()
+        menu.addAction("Plugins\u2026").triggered.connect(lambda: self.open_plugins())
         menu.addAction("Manage sources\u2026").triggered.connect(lambda: self._open_settings(SettingsDialog.SOURCES))
 
     def _attach_toggled(self, on):
@@ -632,6 +639,8 @@ class ChatDock(QgsDockWidget):
                 self.effort_menu.exec(QCursor.pos())
         elif name == "sources":
             self._open_settings(SettingsDialog.SOURCES)
+        elif name == "plugins":
+            self.open_plugins()
         elif name == "memory":
             self._open_settings(SettingsDialog.INSTRUCTIONS)
         elif name == "settings":
@@ -815,10 +824,14 @@ class ChatDock(QgsDockWidget):
         if planning or self.planning:
             parts.append("Plan mode is on." if planning else "Plan mode is off.")
         self.planning = planning
+        skills = [name for name, _ in plugins.skills()] if self.engine() == CLAUDE else []
+        chosen = re.match(r"/([\w.-]+:[\w.-]+)(?:\s|$)", message["text"])
+        if chosen and chosen.group(1) in skills:
+            parts.append('The person chose the skill "%s". Load it with the Skill tool first.' % chosen.group(1))
         parts.append(message["text"] or "See the picture.")
         self.run_engine, self.run_login = self.engine(), login_folder() if self.engine() == CLAUDE else ""
         self.runner.send(
-            self.run_engine, exe, "\n\n".join(parts), instructions(setting("instructions")),
+            self.run_engine, exe, "\n\n".join(parts), instructions(setting("instructions"), bool(skills)),
             [self.store.image_path(p) for p in message["images"] if os.path.isfile(self.store.image_path(p))],
             self.model.value.split(":", 1)[1], self._effort(), self.run_login)
 
@@ -960,6 +973,10 @@ class ChatDock(QgsDockWidget):
             self.pages.setCurrentWidget(self.history)
             self.history.search.setFocus()
 
+    def open_plugins(self):
+        self.pages.setCurrentWidget(self.plugins_page)
+        self.plugins_page.open()
+
     def _close_history(self):
         self.pages.setCurrentWidget(self.scroll)
 
@@ -1037,6 +1054,11 @@ class ChatDock(QgsDockWidget):
         self.running_steps[call] = self.steps, self.steps.add(text, details), record
         self._busy("Working\u2026")
 
+    def _skill_used(self, name):
+        call = object()  # shown like a step, although nothing of QGIS is involved
+        self._step_started(call, "Using the skill %s" % name, "")
+        self._step_done(call, True)
+
     def _step_done(self, call, ok):
         if call in self.running_steps:
             group, step, record = self.running_steps.pop(call)
@@ -1069,6 +1091,7 @@ class ChatDock(QgsDockWidget):
         self.login_timer.stop()
         self.update_timer.stop()
         self.updater.stop()
+        self.plugins.stop()
         self._cancel_work()
         self.check.stop()
         self.reader.shutdown()

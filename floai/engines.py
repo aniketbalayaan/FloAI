@@ -184,6 +184,7 @@ class Runner(QObject):
     text = pyqtSignal(str)        # a piece of the reply
     text_break = pyqtSignal()     # the next text is a new paragraph block
     notice = pyqtSignal(str)      # e.g. usage limit nearly reached
+    skill = pyqtSignal(str)       # a plugin's skill is being used
     finished = pyqtSignal(str)    # error message, or "" when all went well
 
     def __init__(self, work_dir, server, tool_names, parent=None):
@@ -234,13 +235,16 @@ class Runner(QObject):
         proc.closeWriteChannel()
 
     def _claude(self, env, message, instructions, images, model, effort):
+        from .plugins import claude_arguments  # it uses this module
+
+        tools, allowed = claude_arguments()         # no file, shell or web tools; skills if plugins are on
         args = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-                "--tools", "",                      # no file, shell or web tools of its own
                 "--strict-mcp-config", "--mcp-config", self.config_path,
-                "--allowedTools", "mcp__qgis",      # approvals are asked in the QGIS panel
                 "--permission-mode", "dontAsk",
-                "--setting-sources", "", "--disable-slash-commands",
-                "--system-prompt", instructions]
+                "--setting-sources", "",
+                "--system-prompt", instructions,
+                "--allowedTools", "mcp__qgis"]      # approvals are asked in the QGIS panel
+        args += allowed + tools
         if model:
             args += ["--model", model]
         if effort:
@@ -333,6 +337,10 @@ class Runner(QObject):
             delta = event.get("delta", {})
             if delta.get("type") == "text_delta":
                 self.text.emit(delta.get("text", ""))
+        elif kind == "assistant":
+            for part in msg.get("message", {}).get("content", []):
+                if part.get("type") == "tool_use" and part.get("name") == "Skill":
+                    self.skill.emit(str(part.get("input", {}).get("skill", "")))
         elif kind == "rate_limit_event":
             info = msg.get("rate_limit_info", {})
             used = info.get("utilization")

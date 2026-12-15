@@ -46,12 +46,24 @@ Chats made before version 0.4 are not in the list.
 
 ## Commands
 
-Type `/` to see them: `/new`, `/resume`, `/plan`, `/mode`, `/model`, `/effort`, `/sources`, `/memory`, `/rename`,
+Type `/` to see them: `/new`, `/resume`, `/plan`, `/mode`, `/model`, `/effort`, `/sources`, `/plugins`, `/memory`, `/rename`,
 `/copy`, `/export`, `/status`, `/settings`, `/update`, `/login`, `/help`.
 
 - `/plan Make a land-use map of sector 18` only looks at the data and proposes the steps. You then choose whether to
   carry them out.
 - `/memory` holds instructions for every chat, such as "give areas in hectares and acres".
+
+## Plugins
+
+Type `/plugins`, or choose **Plugins** in the menu above the message box. Search the Claude Code catalogue and press
+**Install**, or use **Add marketplace** for a list of plugins from somewhere else. Plugins about maps come first.
+
+- Claude uses an installed skill by itself when it fits. To choose one, type `/` and pick it from the list.
+- The tick before a plugin switches it on or off. Plugins of your own Claude Code are listed too, switched off.
+- Plugins installed here are for FloAI only; Claude Code elsewhere does not get them.
+- FloAI uses the skills and commands of a plugin. Its hooks, programs, agents and connectors (MCP servers) are not
+  run, because they would act without asking you. A plugin with only those does nothing in FloAI.
+- Plugins work with the Claude models, not with Codex. Most need Git on the computer to be installed.
 
 ## Shortcuts
 

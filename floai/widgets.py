@@ -44,6 +44,7 @@ STYLE = """
 #sources { color: %(muted)s; background: transparent; border: none; border-radius: 6px; padding: 2px 4px; }
 #sources:hover, #sources:focus { background: %(hover)s; color: %(text)s; }
 #sources::menu-indicator { image: none; width: 0; }
+#body QCheckBox#tick { color: %(text)s; font-weight: bold; }
 #attached { background: %(hover)s; border-radius: 8px; }
 #attached QToolButton { color: %(muted)s; }
 #body QListWidget#suggestions { background: %(bg)s; color: %(text)s; border: none; border-bottom: 1px solid %(line)s; }
