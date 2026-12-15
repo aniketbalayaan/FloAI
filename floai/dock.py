@@ -394,6 +394,7 @@ class ChatDock(QgsDockWidget):
         self.update_asked = False
 
     def _update_problem(self, text):
+        self.update_timer.setInterval(600 * 1000)  # perhaps it works in ten minutes
         if not self.update_bar.button.isEnabled():  # while updating
             self.update_bar.busy(False)
             self.update_asked = True

@@ -47,7 +47,7 @@ release("99.0.4", pack("99.0.4", "other/x.py")); refused("not FloAI")
 release("99.0.5", pack("99.0.5"), address="https://example.com/floai.zip"); bar.hide(); look(); assert bar.isHidden() and "unknown address" in d.status.text()
 for version in (d.updater.version, "0.1.0"): release(version, pack(version)); look(); assert bar.isHidden() and "newest version" in d.status.text(), d.status.text()
 del served["/latest"]; look(); assert "could not be reached" in d.status.text()
-d.status.clear(); d._look_for_update(); spin(lambda: d.updater.reply is None, 10); assert d.status.text() == ""    # silent by itself
+d.status.clear(); d._look_for_update(); spin(lambda: d.updater.reply is None, 10); assert d.status.text() == "" and d.update_timer.interval() == 600000    # silent by itself
 release("99.1.0", pack("99.1.0")); QgsSettings().setValue("floai/check_updates", "no"); d._look_for_update(); assert d.updater.reply is None
 assert u._numbers("0.10.0") > u._numbers("0.9.9")
 plugin.unload(); print("UPDATE PASSED", Qgis.QGIS_VERSION); sys.stdout.flush(); os._exit(0)
