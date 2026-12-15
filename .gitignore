@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+
+# Kept on this computer only
+old versions/
+gis_ai.zip
+image.png
